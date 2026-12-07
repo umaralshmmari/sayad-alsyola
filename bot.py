@@ -40,7 +40,101 @@ session.headers.update(HEADERS)
 # 1 - جلب جميع أسهم ناسداك
 # ==========================================
 
+
 def get_nasdaq_symbols():
+
+    url = "https://api.nasdaq.com/api/screener/stocks"
+
+    headers = {
+        "User-Agent": "Mozilla/5.0",
+        "Accept": "application/json, text/plain, */*",
+        "Origin": "https://www.nasdaq.com",
+        "Referer": "https://www.nasdaq.com/",
+        "Accept-Language": "en-US,en;q=0.9"
+    }
+
+    symbols = set()
+    offset = 0
+    limit = 500
+
+    while True:
+
+        params = {
+            "tableonly": "false",
+            "limit": limit,
+            "offset": offset,
+            "exchange": "nasdaq",
+            "download": "true"
+        }
+
+        try:
+
+            response = requests.get(
+                url,
+                params=params,
+                headers=headers,
+                timeout=30
+            )
+
+            response.raise_for_status()
+
+            payload = response.json()
+
+            data = payload.get("data") or {}
+            rows = data.get("rows") or []
+
+            if not rows:
+                print("ناسداك لم يرجع بيانات.")
+                print("استجابة الخادم:", str(payload)[:1000])
+                break
+
+            print(
+                f"تم استلام {len(rows)} سهم، "
+                f"الإزاحة: {offset}"
+            )
+
+            for stock in rows:
+
+                symbol = str(
+                    stock.get("symbol", "")
+                ).strip().upper()
+
+                price_text = str(
+                    stock.get("lastsale", "")
+                )
+
+                price_text = re.sub(
+                    r"[^0-9.]",
+                    "",
+                    price_text
+                )
+
+                try:
+                    price = float(price_text)
+                except ValueError:
+                    continue
+
+                if (
+                    symbol
+                    and MIN_PRICE <= price <= MAX_PRICE
+                    and not re.search(r"[^A-Z0-9-]", symbol)
+                ):
+                    symbols.add(symbol)
+
+            if len(rows) < limit:
+                break
+
+            offset += limit
+
+        except Exception as error:
+
+            print("خطأ جلب قائمة ناسداك:", error)
+            break
+
+    print("إجمالي الأسهم المؤهلة:", len(symbols))
+
+    return sorted(symbols)
+
 
     url = "https://api.nasdaq.com/api/screener/stocks"
 
