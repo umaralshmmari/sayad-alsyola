@@ -4,11 +4,12 @@ name: Sayad Alsyola Scanner
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/5 * * * *"
 
 jobs:
   scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Download project
